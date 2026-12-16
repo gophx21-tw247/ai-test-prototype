@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VICE BAY // LEONIDA MARINE — 自由開遊艇</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='48'%3E🚤%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- 開場啟動畫面 -->
+  <div id="start-overlay">
+    <div class="start-card">
+      <div class="vice-badge">LEONIDA MARINE • OPEN BAY SANDBOX</div>
+      <h1 class="vice-title">VICE BAY</h1>
+      <p class="vice-subtitle">自由海域遊艇駕駛 • 霓虹海灣 • 浪尖飛躍</p>
+
+      <div class="feature-pills">
+        <span>🌊 Gerstner 真實浪湧浮力</span>
+        <span>🚤 3 款船型即時切換</span>
+        <span>🌴 海灣島嶼與特技跳台</span>
+        <span>📻 Vice FM 合成器電台</span>
+      </div>
+
+      <div class="controls-preview">
+        <div><kbd>W</kbd><kbd>S</kbd> 油門 / 倒車</div>
+        <div><kbd>A</kbd><kbd>D</kbd> 舵向轉彎</div>
+        <div><kbd>Shift</kbd> 渦輪增壓</div>
+        <div><kbd>Space</kbd> 壓浪急轉</div>
+        <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 切換遊艇</div>
+        <div><kbd>C</kbd> 切換視角</div>
+        <div><kbd>R</kbd> 切換電台</div>
+        <div><kbd>T</kbd> 日落 / 霓虹夜 / 正午</div>
+      </div>
+
+      <button id="start-btn" type="button">出海啟航 START ENGINE</button>
+      <div class="hint-small">支援滑鼠拖曳自由環視視角 • 滾輪縮放</div>
+    </div>
+  </div>
+
+  <!-- 遊戲內 HUD -->
+  <div id="hud" class="hidden">
+    <!-- 頂部中央：電台與特技通知 -->
+    <div id="top-center-hud">
+      <div id="radio-banner" class="radio-toast hidden">
+        <span class="radio-icon">📻</span>
+        <div>
+          <div id="radio-name" class="radio-station">VICE SUNSET 86.4 FM</div>
+          <div id="radio-track" class="radio-sub">Neon Palm Horizon</div>
+        </div>
+      </div>
+
+      <div id="race-hud" class="race-panel hidden">
+        <div class="race-title">🏁 海灣環島計時賽 <span id="race-progress">1 / 8</span></div>
+        <div id="race-timer" class="race-time">00:00.0</div>
+        <div class="race-cancel">按 <kbd>X</kbd> 結束比賽回到自由巡航</div>
+      </div>
+
+      <div id="event-banner" class="event-toast hidden">
+        <div id="event-title" class="event-main">INSANE STUNT BONUS!</div>
+        <div id="event-detail" class="event-sub">飛躍 45m • 滯空 1.9s • +$900</div>
+      </div>
+    </div>
+
+    <!-- 右上角：GTA 風格通緝星數、金錢、時間與船型 -->
+    <div id="top-right-hud">
+      <div id="wanted-row" class="wanted-stars" aria-label="Wanted level">
+        <span class="star" data-star="1">★</span>
+        <span class="star" data-star="2">★</span>
+        <span class="star" data-star="3">★</span>
+        <span class="star" data-star="4">★</span>
+        <span class="star" data-star="5">★</span>
+      </div>
+      <div class="cash-row">
+        <span class="dollar-sign">$</span><span id="cash-value">15,000</span>
+        <span id="cash-delta" class="cash-popup hidden">+$500</span>
+      </div>
+      <div class="meta-pills">
+        <button id="time-btn" class="hud-pill" title="按 T 切換時段">🌅 日落黃金時刻 (T)</button>
+        <button id="boat-btn" class="hud-pill accent" title="按 1/2/3 切換遊艇">🚤 Pegassi 38 運動快艇</button>
+      </div>
+    </div>
+
+    <!-- 左上角：操作說明折疊面板 -->
+    <div id="controls-hud">
+      <button id="toggle-help-btn" class="help-toggle" type="button">操作快捷鍵 [Tab]</button>
+      <div id="help-panel" class="help-body">
+        <div><kbd>W</kbd> / <kbd>S</kbd> 推進油門 / 反推倒船</div>
+        <div><kbd>A</kbd> / <kbd>D</kbd> 左右轉舵</div>
+        <div><kbd>Shift</kbd> 雙渦輪衝刺 (Trim Boost)</div>
+        <div><kbd>Space</kbd> 水上甩尾急轉</div>
+        <div><kbd>1</kbd> 運動快艇 <kbd>2</kbd> 豪華雙層遊艇 <kbd>3</kbd> 競速賽艇</div>
+        <div><kbd>C</kbd> 視角 (<span id="cam-label">追尾視角</span>)</div>
+        <div><kbd>L</kbd> 船體霓虹燈 <kbd>H</kbd> 汽笛喇叭</div>
+        <div><kbd>R</kbd> 電台切換 <kbd>T</kbd> 切換日夜光影</div>
+        <div><kbd>F</kbd> 回港重置 / 脫困</div>
+      </div>
+    </div>
+
+    <!-- 左下角：GTA 6 風格雷達小地圖 -->
+    <div id="bottom-left-hud">
+      <div class="radar-frame">
+        <canvas id="minimap" width="240" height="186"></canvas>
+        <div class="radar-north" id="radar-north">N</div>
+        <div class="radar-location" id="location-label">OCEAN DRIVE MARINA</div>
+      </div>
+      <div class="radar-bars">
+        <div class="bar-wrap" title="船體耐久">
+          <span class="bar-tag">HULL</span>
+          <div class="bar-track"><div id="hull-bar" class="bar-fill hull"></div></div>
+        </div>
+        <div class="bar-wrap" title="渦輪增壓能量">
+          <span class="bar-tag">BOOST</span>
+          <div class="bar-track"><div id="boost-bar" class="bar-fill boost"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右下角：數位航海儀表板 -->
+    <div id="bottom-right-hud">
+      <div class="speedo-card">
+        <div class="state-row">
+          <span id="hull-state" class="state-chip">IDLE</span>
+          <span id="light-chip" class="mini-chip on">NEON ON</span>
+        </div>
+        <div class="speed-main">
+          <span id="speed-kts">00</span>
+          <div class="speed-units">
+            <span class="kts-unit">KTS</span>
+            <span id="speed-kmh" class="kmh-unit">0 km/h</span>
+          </div>
+        </div>
+        <div class="rpm-track">
+          <div id="rpm-fill" class="rpm-bar"></div>
+        </div>
+        <div class="boat-switcher">
+          <button class="boat-slot active" data-boat="0"><span>1</span> 運動快艇</button>
+          <button class="boat-slot" data-boat="1"><span>2</span> 豪華遊艇</button>
+          <button class="boat-slot" data-boat="2"><span>3</span> 競速賽艇</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 海域邊界提示 -->
+    <div id="boundary-warning" class="boundary-banner hidden">
+      ⚠️ 即將駛離雷奧尼達海灣 — 洋流正在引導返航
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
